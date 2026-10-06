@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.glb filter=lfs diff=lfs merge=lfs -text
+Assets/03.Materials/NightSkyHDRI010_16K_TONEMAPPED.jpg filter=lfs diff=lfs merge=lfs -text
