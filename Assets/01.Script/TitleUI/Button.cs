@@ -1,0 +1,27 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class Button : MonoBehaviour
+{
+    public GameObject SettingPanel;
+    private void Start()
+    {
+        
+    }
+    public void GameStart()
+    {
+        SceneManager.LoadScene(0);
+    }
+    public void Setting()
+    {
+        SettingPanel.SetActive(true);
+    }
+    public void SettingQuit()
+    {
+        SettingPanel.SetActive(false);
+    }
+    public void Exit()
+    {
+        Application.Quit();
+    }
+}

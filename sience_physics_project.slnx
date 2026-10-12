@@ -2,4 +2,11 @@
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="FsmSystem_assembly.csproj" />
+  <Project Path="FsmSystem_Editor_assembly.csproj" />
+  <Project Path="SoundSystem_Assembly.csproj" />
+  <Project Path="ModuleSystem_Assembly.csproj" />
+  <Project Path="HashDataSystem_assembly.csproj" />
+  <Project Path="TileAstart_assembly.csproj" />
+  <Project Path="SoundSystem_Editor_Assembly.csproj" />
 </Solution>
