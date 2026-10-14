@@ -1,27 +1,27 @@
-﻿using UnityEngine;
+using UnityEngine;
+using WorkFolder.SUH._Scripts.HealthSystem;
+using WorkFolder.SUH._Scripts.Player;
 
 namespace WorkFolder.SUH._Scripts.Enemies
 {
+    [RequireComponent(typeof(EnemyHealth))]
     public abstract class AbstractEnemy : MonoBehaviour
     {
-        [field: SerializeField] public int Damage { get; private set; }
-        [field: SerializeField] public int Cooldown { get; private set; }
-        [field: SerializeField] public float KnockbackPower { get; private set; }
-        
-        public float LastAttackTime { get; set; }
-
+        [field: SerializeField, Min(1)] public int Damage { get; private set; } = 10;
+        [field: SerializeField, Min(1)] public int Cooldown { get; private set; } = 1;
+        [field: SerializeField, Min(0)] public float KnockbackPower { get; private set; } = 2f;
+        public float LastAttackTime { get; set; } = float.NegativeInfinity;
         public Collider whatIsTarget;
-        public Transform targetTrm = null;
-
+        public Transform targetTrm;
         public bool CanStateChanged { get; protected set; } = true;
-        public bool IsDead { get; set; }
-
-
+        public bool IsDead { get; protected set; }
+        public Animator Animator { get; protected set; }
         public GameObject TryGetPlayer()
         {
-            return GameObject.FindWithTag("Player");
+            var player = FindFirstObjectByType<PlayerHealth>();
+            return player != null && !player.IsDead ? player.gameObject : null;
         }
-        
-        public abstract void AnimationEndTrigger(); //애니메이션 클립이 종료되었을 때 실행한다.
+        public abstract void Die();
+        public abstract void AnimationEndTrigger();
     }
 }
