@@ -21,7 +21,7 @@ namespace WorkFolder.SUH._Scripts.Player
         private LineRenderer[] lines;
         public int CurrentEnergy => currentEnergy;
         public int MaxEnergy => maxEnergy;
-        public bool CanShoot => player != null && !player.IsDead && currentEnergy >= costPerShot;
+        public bool CanShoot => isActiveAndEnabled && player != null && player.isActiveAndEnabled && !player.IsDead && currentEnergy >= costPerShot;
         public event Action<int, int> EnergyChanged;
 
         private void Awake()
@@ -40,6 +40,7 @@ namespace WorkFolder.SUH._Scripts.Player
         private void OnDisable()
         {
             if (emitter != null) { emitter.Fired -= OnFired; emitter.CanFire = false; }
+            SetBeamVisible(false);
         }
         private void Start() { ApplyFireGate(); }
         private void Update()
@@ -55,7 +56,7 @@ namespace WorkFolder.SUH._Scripts.Player
         }
         public bool CanRecharge()
         {
-            if (player == null || player.IsDead || core == null || core.IsDead || !core.isActiveAndEnabled) return false;
+            if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || player.IsDead || core == null || core.IsDead || !core.isActiveAndEnabled) return false;
             var coreCollider = core.GetComponent<Collider>();
             var playerCollider = player.GetComponent<Collider>();
             Vector3 point = coreCollider != null ? coreCollider.ClosestPoint(player.transform.position) : core.transform.position;
@@ -74,6 +75,11 @@ namespace WorkFolder.SUH._Scripts.Player
         {
             bool allowed = CanShoot;
             emitter.CanFire = allowed;
+            SetBeamVisible(allowed);
+        }
+        private void SetBeamVisible(bool allowed)
+        {
+            if (beams == null) return;
             for (int i = 0; i < beams.Length; i++)
             {
                 if (beams[i] != null) beams[i].enabled = allowed;

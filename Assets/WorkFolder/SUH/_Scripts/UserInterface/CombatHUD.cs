@@ -14,12 +14,16 @@ namespace WorkFolder.SUH._Scripts.UserInterface
         [SerializeField] private Image coreFill;
         [SerializeField] private Image laserFill;
         [SerializeField] private TMP_Text rechargePrompt;
+        [SerializeField] private GameObject rechargePanel;
         private void OnEnable()
         {
             if (core != null) { core.HealthChanged += UpdateCore; core.Died += OnCoreDied; }
             if (energy != null) energy.EnergyChanged += UpdateEnergy;
+            RefreshGauges();
         }
         private void Start()
+        { RefreshGauges(); }
+        private void RefreshGauges()
         {
             if (core != null) UpdateCore(core.CurrentHp, core.MaxHp);
             if (energy != null) UpdateEnergy(energy.CurrentEnergy, energy.MaxEnergy);
@@ -37,7 +41,8 @@ namespace WorkFolder.SUH._Scripts.UserInterface
         {
             if (rechargePrompt == null || energy == null) return;
             bool show = player != null && !player.IsDead && energy.CanRecharge();
-            rechargePrompt.gameObject.SetActive(show);
+            if (rechargePanel != null) rechargePanel.SetActive(show);
+            else rechargePrompt.gameObject.SetActive(show);
             if (show) rechargePrompt.text = energy.CurrentEnergy < energy.MaxEnergy ? "[E] 광선 게이지 충전" : "광선 게이지 충전 완료";
         }
         private void OnCoreDied()
