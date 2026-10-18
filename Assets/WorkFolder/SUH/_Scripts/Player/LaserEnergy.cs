@@ -86,5 +86,18 @@ namespace WorkFolder.SUH._Scripts.Player
                 if (lines[i] != null) lines[i].enabled = allowed;
             }
         }
+        
+        public void AddEnergy(int amount)
+        {
+            if (amount <= 0) return;
+
+            int next = Mathf.Clamp(currentEnergy + amount, 0, maxEnergy);
+            if (next == currentEnergy) return;
+
+            currentEnergy = next;
+            ApplyFireGate();
+            EnergyChanged?.Invoke(currentEnergy, maxEnergy);
+        }
+
     }
 }
