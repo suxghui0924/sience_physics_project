@@ -108,7 +108,7 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Story
                 usedHint = true;
                 answerButtons[index].interactable = false;
                 ownerText.text = "정비사";
-                SetText("다시 생각해 보세요.\n" + line.text + "\n힌트: " + line.quiz.hint, true);
+                SetText("다시 생각해 보세요.\n" + line.text + "\n힌트: " + line.quiz.hint);
                 if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
                 return false;
             }
@@ -120,7 +120,7 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Story
             quizRoot.SetActive(false);
             if (arrow != null) arrow.gameObject.SetActive(true);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-            SetText($"정답! +{(usedHint ? 5 : 10)}점\n" + line.quiz.explanation, true);
+            SetText($"정답! +{(usedHint ? 5 : 10)}점\n" + line.quiz.explanation);
             return true;
         }
         private void Update()

@@ -7,7 +7,9 @@ namespace WorkFolder.SUH._Scripts.Enemies
     {
         [SerializeField, Min(0.01f)] private float hitDuration = 0.35f;
         [SerializeField] private bool faceCamera = true;
+        [SerializeField] private int sortingOrder = 100;
         private Animator animator;
+        private SpriteRenderer spriteRenderer;
         private string desired = "Walk";
         private float hitUntil;
         private bool showingHit;
@@ -16,6 +18,11 @@ namespace WorkFolder.SUH._Scripts.Enemies
         private void Awake()
         {
             animator = GetComponent<Animator>();
+            spriteRenderer = GetComponent<SpriteRenderer>();
+            if (spriteRenderer != null)
+                // Portal VFX uses transparent meshes/particles with orders up to
+                // 22. Keep the enemy readable while it is still behind the portal.
+                spriteRenderer.sortingOrder = sortingOrder;
             viewCamera = Camera.main;
         }
         public void PlayWalk() { SetDesired("Walk"); }

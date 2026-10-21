@@ -18,6 +18,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
         [SerializeField] private CoreHealth core;
         [SerializeField, Min(0.1f)] private float detectionRange = 14f;
         [SerializeField, Min(0.1f)] private float loseRange = 20f;
+        [SerializeField, Min(0.1f)] private float moveSpeedMultiplier = 2f;
         [SerializeField, Min(0.1f)] private float attackRange = 2f;
         [SerializeField, Min(0)] private float attackWindup = 0.3f;
         [SerializeField, Min(0.1f)] private float attackDuration = 0.7f;
@@ -114,7 +115,10 @@ namespace WorkFolder.SUH._Scripts.Enemies
         public void HopTowardsTarget()
         {
             if (!HasTarget || InAttackRange() || Time.time < nextJump || !IsGrounded()) return;
-            if (!navigation.TryGetHop(Target.transform, JumpForce, out var velocity)) { StopMoving(); return; }
+            Vector2 movementForce = new Vector2(
+                Mathf.Max(0f, JumpForce.x) * moveSpeedMultiplier,
+                Mathf.Max(0f, JumpForce.y));
+            if (!navigation.TryGetHop(Target.transform, movementForce, out var velocity)) { StopMoving(); return; }
             Vector3 direction = Vector3.ProjectOnPlane(velocity, Vector3.up).normalized;
             if (direction.sqrMagnitude < 0.001f) return;
             body.MoveRotation(Quaternion.LookRotation(direction));
