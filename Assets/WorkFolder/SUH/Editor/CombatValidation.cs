@@ -83,7 +83,7 @@ namespace WorkFolder.SUH.Editor
                 Require(Mathf.Approximately(laserFill.fillAmount, (float)energy.CurrentEnergy / energy.MaxEnergy), "Laser gauge follows energy");
                 Invoke(hud, "OnDisable");
 
-                var renderer = slime.GetComponentInChildren<SpriteRenderer>();
+                var renderer = slime.GetComponentInChildren<SpriteRenderer>(true);
                 Require(renderer.GetComponent<Animator>().runtimeAnimatorController != null, "Slime Animator controller");
                 foreach (string name in new[] { "Walk", "Attack", "Hit" })
                 {

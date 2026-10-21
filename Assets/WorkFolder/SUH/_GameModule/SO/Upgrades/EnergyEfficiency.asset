@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f519b31b853a477abb27dbb9df1d36c1, type: 3}
+  m_Name: EnergyEfficiency
+  m_EditorClassIdentifier: Assembly-CSharp::WorkFolder.SUH._Scripts.UserInterface.Selection.UpgradeSO
+  UpgradeType: 9
+  Title: "\uC800\uC190\uC2E4 \uD68C\uB85C"
+  Decs: "\uAC19\uC740 \uC804\uAE30\uB7C9\uC73C\uB85C \uB354 \uB9CE\uC774 \uBC1C\uC0AC\uD569\uB2C8\uB2E4."
+  Mutiply: 20
+  Unit: '%'
+  EffectLabel: "\uC5D0\uB108\uC9C0 \uD6A8\uC728"

@@ -9,9 +9,11 @@ namespace WorkFolder.SUH._Scripts.Player
     public sealed class PlayerHealth : Health
     {
         [SerializeField] private GameObject deathCanvas;
+        private PlayerUpgrades upgrades;
         protected override void Awake()
         {
             base.Awake();
+            upgrades = GetComponent<PlayerUpgrades>();
             if (deathCanvas != null) deathCanvas.SetActive(false);
         }
         protected override void OnDeath()
@@ -28,6 +30,11 @@ namespace WorkFolder.SUH._Scripts.Player
             }
             GetComponent<PlayerDeathIK>().Collapse();
             if (deathCanvas != null) deathCanvas.SetActive(true);
+        }
+        protected override int ModifyIncomingDamage(int damage)
+        {
+            float armor = upgrades != null ? upgrades.Bonus(UserInterface.Selection.UpgradeType.Armor) : 0;
+            return Mathf.Max(1, Mathf.CeilToInt(damage * (1 - Mathf.Clamp(armor, 0, 75) / 100f)));
         }
     }
 }

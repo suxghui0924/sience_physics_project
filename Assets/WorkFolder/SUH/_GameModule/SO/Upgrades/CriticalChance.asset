@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f519b31b853a477abb27dbb9df1d36c1, type: 3}
+  m_Name: CriticalChance
+  m_EditorClassIdentifier: Assembly-CSharp::WorkFolder.SUH._Scripts.UserInterface.Selection.UpgradeSO
+  UpgradeType: 2
+  Title: "\uC57D\uC810 \uBD84\uC11D\uAE30"
+  Decs: "\uC77C\uC815 \uD655\uB960\uB85C \uAC15\uB825\uD55C \uCE58\uBA85\uD0C0\uAC00
+    \uBC1C\uC0DD\uD569\uB2C8\uB2E4."
+  Mutiply: 10
+  Unit: '%p'
+  EffectLabel: "\uCE58\uBA85\uD0C0 \uD655\uB960"

@@ -16,12 +16,20 @@ namespace WorkFolder.SUH._Scripts.Player
         [SerializeField] private PlayerHealth player;
         [SerializeField] private CoreHealth core;
         [SerializeField, Min(0)] private float rechargeDistance = 3f;
+        [SerializeField, Min(1)] private float rechargeCooldown = 5f;
+        private float lastRechargeTime = float.NegativeInfinity;
         private WeaponFireEmitter emitter;
+        private PlayerUpgrades upgrades;
+        private float storedEnergy;
+        private float ShotCost => costPerShot / (upgrades != null ? upgrades.Multiplier(UserInterface.Selection.UpgradeType.EnergyEfficiency) : 1);
         private LaserBeam[] beams;
         private LineRenderer[] lines;
         public int CurrentEnergy => currentEnergy;
         public int MaxEnergy => maxEnergy;
-        public bool CanShoot => isActiveAndEnabled && player != null && player.isActiveAndEnabled && !player.IsDead && currentEnergy >= costPerShot;
+        public float RechargeCooldown => Mathf.Max(1f, rechargeCooldown - (upgrades != null ? upgrades.Bonus(UserInterface.Selection.UpgradeType.RechargeCooldown) : 0f));
+        // Scaled game time freezes the cooldown during story and upgrade selection.
+        public float RechargeCooldownRemaining => Mathf.Max(0f, RechargeCooldown - (Time.time - lastRechargeTime));
+        public bool CanShoot => !GameplayPause.IsPaused && isActiveAndEnabled && player != null && player.isActiveAndEnabled && !player.IsDead && storedEnergy >= ShotCost;
         public event Action<int, int> EnergyChanged;
 
         private void Awake()
@@ -29,6 +37,8 @@ namespace WorkFolder.SUH._Scripts.Player
             maxEnergy = Mathf.Max(1, maxEnergy);
             costPerShot = Mathf.Clamp(costPerShot, 1, maxEnergy);
             currentEnergy = maxEnergy;
+            storedEnergy = maxEnergy;
+            upgrades = GetComponentInParent<PlayerUpgrades>();
             emitter = GetComponent<WeaponFireEmitter>();
             if (player == null) player = GetComponentInParent<PlayerHealth>();
             if (core == null) core = FindFirstObjectByType<CoreHealth>();
@@ -45,28 +55,35 @@ namespace WorkFolder.SUH._Scripts.Player
         private void Start() { ApplyFireGate(); }
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) TryRecharge();
+            if (!GameplayPause.IsPaused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) TryRecharge();
             ApplyFireGate();
         }
         private void OnFired(WeaponFireProfile profile)
         {
-            currentEnergy = Mathf.Max(0, currentEnergy - costPerShot);
+            storedEnergy = Mathf.Max(0, storedEnergy - ShotCost);
+            currentEnergy = Mathf.CeilToInt(storedEnergy);
             ApplyFireGate();
             EnergyChanged?.Invoke(currentEnergy, maxEnergy);
         }
         public bool CanRecharge()
+        {
+            return !GameplayPause.IsPaused && storedEnergy < maxEnergy && RechargeCooldownRemaining <= 0f && IsInRechargeRange();
+        }
+        public bool IsInRechargeRange()
         {
             if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || player.IsDead || core == null || core.IsDead || !core.isActiveAndEnabled) return false;
             var coreCollider = core.GetComponent<Collider>();
             var playerCollider = player.GetComponent<Collider>();
             Vector3 point = coreCollider != null ? coreCollider.ClosestPoint(player.transform.position) : core.transform.position;
             Vector3 playerPoint = playerCollider != null ? playerCollider.ClosestPoint(point) : player.transform.position;
-            return Vector3.Distance(playerPoint, point) <= rechargeDistance;
+            return Vector3.Distance(playerPoint, point) <= rechargeDistance + (upgrades != null ? upgrades.Bonus(UserInterface.Selection.UpgradeType.RechargeRange) : 0);
         }
         public bool TryRecharge()
         {
-            if (!CanRecharge() || currentEnergy == maxEnergy) return false;
+            if (!CanRecharge()) return false;
             currentEnergy = maxEnergy;
+            storedEnergy = maxEnergy;
+            lastRechargeTime = Time.time;
             ApplyFireGate();
             EnergyChanged?.Invoke(currentEnergy, maxEnergy);
             return true;
@@ -95,6 +112,16 @@ namespace WorkFolder.SUH._Scripts.Player
             if (next == currentEnergy) return;
 
             currentEnergy = next;
+            storedEnergy = Mathf.Min(maxEnergy, storedEnergy + amount);
+            ApplyFireGate();
+            EnergyChanged?.Invoke(currentEnergy, maxEnergy);
+        }
+        public void IncreaseCapacity(int amount)
+        {
+            if (amount <= 0) return;
+            maxEnergy += amount;
+            storedEnergy += amount;
+            currentEnergy = Mathf.CeilToInt(storedEnergy);
             ApplyFireGate();
             EnergyChanged?.Invoke(currentEnergy, maxEnergy);
         }

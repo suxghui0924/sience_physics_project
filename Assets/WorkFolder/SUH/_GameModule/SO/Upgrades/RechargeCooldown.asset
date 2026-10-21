@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f519b31b853a477abb27dbb9df1d36c1, type: 3}
+  m_Name: RechargeCooldown
+  m_EditorClassIdentifier: Assembly-CSharp::WorkFolder.SUH._Scripts.UserInterface.Selection.UpgradeSO
+  UpgradeType: 20
+  Title: "\uae09\uc18d \ucda9\uc804 \ud68c\ub85c"
+  Decs: "\uc7ac\ucda9\uc804 \ub300\uae30\uc2dc\uac04\uc744 \uc904\uc785\ub2c8\ub2e4. \ucd5c\uc18c 1\ucd08\uae4c\uc9c0 \uac10\uc18c\ud569\ub2c8\ub2e4."
+  Mutiply: 1
+  Unit: "\ucd08"
+  EffectLabel: "\ucda9\uc804 \ucfe8\ud0c0\uc784"

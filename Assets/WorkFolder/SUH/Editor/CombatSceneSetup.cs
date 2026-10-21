@@ -158,6 +158,8 @@ namespace WorkFolder.SUH.Editor
                 var settings = AnimationUtility.GetAnimationClipSettings(clip);
                 settings.loopTime = stateName == "Walk";
                 AnimationUtility.SetAnimationClipSettings(clip, settings);
+                // The FSM drives playback; a frame-zero PlayAttack event restarts the clip forever.
+                AnimationUtility.SetAnimationEvents(clip, Array.Empty<AnimationEvent>());
                 var state = machine.states.Select(s => s.state).FirstOrDefault(s => s.name == stateName) ?? machine.AddState(stateName);
                 state.motion = clip;
                 int mode = stateName == "Attack" ? 1 : stateName == "Hit" ? 2 : stateName == "Dead" ? 3 : 0;

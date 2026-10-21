@@ -19,6 +19,7 @@ namespace Script.Robot
 
         private void Update()
         {
+            if (WorkFolder.SUH._Scripts.Player.GameplayPause.IsPaused) return;
             if (Mouse.current == null) return;
 
             bool pressed = Mouse.current.leftButton.wasPressedThisFrame;

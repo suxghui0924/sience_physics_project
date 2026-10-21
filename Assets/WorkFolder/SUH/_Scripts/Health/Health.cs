@@ -27,6 +27,7 @@ namespace WorkFolder.SUH._Scripts.HealthSystem
         public void TakeDamage(int damage, GameObject attacker)
         {
             if (damage <= 0 || IsDead) return;
+            damage = ModifyIncomingDamage(damage);
             currentHp = Mathf.Max(0, currentHp - damage);
             bool died = IsDead;
             OnDamaged(damage, attacker);
@@ -43,6 +44,14 @@ namespace WorkFolder.SUH._Scripts.HealthSystem
         }
 
         protected abstract void OnDeath();
+        protected virtual int ModifyIncomingDamage(int damage) => damage;
+        public void IncreaseMaxHealth(int amount)
+        {
+            if (amount <= 0 || IsDead) return;
+            maxHp = (int)Math.Min(int.MaxValue, (long)maxHp + amount);
+            currentHp = (int)Math.Min(maxHp, (long)currentHp + amount);
+            HealthChanged?.Invoke(currentHp, maxHp);
+        }
         protected virtual void OnDamaged(int damage, GameObject attacker) { }
     }
 }

@@ -24,6 +24,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
         [SerializeField, Min(0)] private float corpseLifetime = 4f;
         private Rigidbody body;
         private CapsuleCollider bodyCollider;
+        private SlimeGroundNavigation navigation;
         private float nextJump;
         private bool provoked;
         private SlimeSpriteAnimation spriteAnimation;
@@ -39,9 +40,13 @@ namespace WorkFolder.SUH._Scripts.Enemies
         {
             body = GetComponent<Rigidbody>();
             bodyCollider = GetComponent<CapsuleCollider>();
+            navigation = GetComponent<SlimeGroundNavigation>() ?? gameObject.AddComponent<SlimeGroundNavigation>();
+            body.maxDepenetrationVelocity = 2f;
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer >= 0 && gameObject.layer == enemyLayer) Physics.IgnoreLayerCollision(enemyLayer, enemyLayer, true);
             body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-            Animator = GetComponentInChildren<Animator>();
-            spriteAnimation = GetComponentInChildren<SlimeSpriteAnimation>();
+            Animator = GetComponentInChildren<Animator>(true);
+            spriteAnimation = GetComponentInChildren<SlimeSpriteAnimation>(true);
             _stateMachine = new EnemyStateMachine();
             _stateMachine.Initialize(this);
             _stateMachine.AddState(0, new SlimeMoveToCoreState(this, _stateMachine, UnityEngine.Animator.StringToHash("MOVE")));
@@ -56,7 +61,11 @@ namespace WorkFolder.SUH._Scripts.Enemies
             if (!IsDead) _stateMachine.ChangeState(0);
         }
         private void Update() { _stateMachine.UpdateCurrentState(); }
-        private void FixedUpdate() { _stateMachine.FixedUpdateCurrentState(); }
+        private void FixedUpdate()
+        {
+            _stateMachine.FixedUpdateCurrentState();
+            if (!IsDead) navigation.ConstrainMotion();
+        }
         private void SetTarget(Health health)
         {
             Target = health;
@@ -103,10 +112,11 @@ namespace WorkFolder.SUH._Scripts.Enemies
         public void HopTowardsTarget()
         {
             if (!HasTarget || InAttackRange() || Time.time < nextJump || !IsGrounded()) return;
-            Vector3 direction = Vector3.ProjectOnPlane(Target.transform.position - transform.position, Vector3.up).normalized;
+            if (!navigation.TryGetHop(Target.transform, JumpForce, out var velocity)) { StopMoving(); return; }
+            Vector3 direction = Vector3.ProjectOnPlane(velocity, Vector3.up).normalized;
             if (direction.sqrMagnitude < 0.001f) return;
             body.MoveRotation(Quaternion.LookRotation(direction));
-            body.linearVelocity = direction * Mathf.Max(0, JumpForce.x) + Vector3.up * Mathf.Max(0, JumpForce.y);
+            body.linearVelocity = velocity;
             nextJump = Time.time + jumpInterval;
         }
         private bool IsGrounded()
@@ -116,7 +126,10 @@ namespace WorkFolder.SUH._Scripts.Enemies
             Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + radius + 0.05f, bounds.center.z);
             int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits, 0.2f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (groundHits[i].collider != null && !groundHits[i].collider.transform.IsChildOf(transform))
+                if (groundHits[i].collider != null && groundHits[i].normal.y >= 0.7071f &&
+                    !groundHits[i].collider.transform.IsChildOf(transform) &&
+                    groundHits[i].collider.attachedRigidbody == null &&
+                    groundHits[i].collider.GetComponentInParent<Health>() == null)
                     return true;
             return false;
         }

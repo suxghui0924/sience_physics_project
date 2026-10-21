@@ -9,7 +9,6 @@ namespace WorkFolder.SUH._Scripts.Enemies
         [SerializeField] private bool faceCamera = true;
         private Animator animator;
         private string desired = "Walk";
-        private float desiredStarted;
         private float hitUntil;
         private bool showingHit;
         private bool dead;
@@ -20,17 +19,22 @@ namespace WorkFolder.SUH._Scripts.Enemies
             viewCamera = Camera.main;
         }
         public void PlayWalk() { SetDesired("Walk"); }
-        public void PlayAttack() { SetDesired("Attack"); }
+        public void PlayAttack()
+        {
+            if (dead) return;
+            // Attacks remain visible even under continuous laser fire.
+            showingHit = false;
+            SetDesired("Attack");
+        }
         private void SetDesired(string state)
         {
             if (dead) return;
             desired = state;
-            desiredStarted = Time.time;
             if (!showingHit) Play(state);
         }
         public void PlayHit()
         {
-            if (dead) return;
+            if (dead || desired == "Attack" || showingHit) return;
             showingHit = true;
             hitUntil = Time.time + hitDuration;
             Play("Hit");
@@ -45,9 +49,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
         {
             if (!showingHit || Time.time < hitUntil) return;
             showingHit = false;
-            // Preserve elapsed attack time after a hit reaction rather than restarting the attack.
-            float normalized = desired == "Attack" ? Mathf.Clamp01((Time.time - desiredStarted) / 0.7f) : 0;
-            Play(desired, normalized);
+            Play(desired);
         }
         private void LateUpdate()
         {

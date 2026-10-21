@@ -9,5 +9,16 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Selection
         public string Title;
         public string Decs;
         public float Mutiply;
+        public string Unit = "%";
+        public string EffectLabel;
+        public string DescribeEffect(float scale)
+        {
+            string sign = UpgradeType == UpgradeType.RechargeCooldown ? "-" : "+";
+            return $"{EffectLabel} {sign}{Mutiply * scale:0.##}{Unit}";
+        }
+        public string Describe(float scale)
+        {
+            return $"{Decs}\n\n{DescribeEffect(scale)}";
+        }
     }
 }

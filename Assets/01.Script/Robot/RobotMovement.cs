@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WorkFolder.SUH._Scripts.Player;
+using WorkFolder.SUH._Scripts.UserInterface.Selection;
 
 [RequireComponent(typeof(Rigidbody))]
 public class RobotMovement : MonoBehaviour
@@ -24,6 +26,8 @@ public class RobotMovement : MonoBehaviour
     [SerializeField, Min(0f)] private float dashCooldown = 0.65f;
 
     private Rigidbody body;
+    private PlayerUpgrades upgrades;
+    private float Bonus(UpgradeType type) => upgrades != null ? upgrades.Multiplier(type) : 1;
     private Collider bodyCollider;
     private Vector2 moveInput;
     private Vector3 dashDirection;
@@ -38,6 +42,7 @@ public class RobotMovement : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        upgrades = GetComponent<PlayerUpgrades>();
         bodyCollider = GetComponent<Collider>();
         if (cameraTransform == null && Camera.main != null)
             cameraTransform = Camera.main.transform;
@@ -47,6 +52,7 @@ public class RobotMovement : MonoBehaviour
 
     private void Update()
     {
+        if (GameplayPause.IsPaused) { moveInput = Vector2.zero; jumpQueued = dashQueued = false; return; }
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) { moveInput = Vector2.zero; return; }
         moveInput = Vector2.ClampMagnitude(new Vector2(
@@ -78,22 +84,22 @@ public class RobotMovement : MonoBehaviour
                 ? moveDirection.normalized
                 : transform.forward;
             dashEndTime = Time.time + dashDuration;
-            nextDashTime = Time.time + dashCooldown;
+            nextDashTime = Time.time + dashCooldown / Bonus(UpgradeType.DashCooldown);
         }
         dashQueued = false;
 
         if (Time.time < dashEndTime)
         {
             body.linearVelocity = new Vector3(
-                dashDirection.x * dashSpeed,
+                dashDirection.x * dashSpeed * Bonus(UpgradeType.DashSpeed),
                 body.linearVelocity.y,
-                dashDirection.z * dashSpeed);
+                dashDirection.z * dashSpeed * Bonus(UpgradeType.DashSpeed));
             RotateTowards(dashDirection);
             jumpQueued = false;
             return;
         }
 
-        float speed = moveSpeed * (sprintHeld ? sprintMultiplier : 1f);
+        float speed = moveSpeed * Bonus(UpgradeType.MoveSpeed) * (sprintHeld ? sprintMultiplier : 1f);
         Vector3 desired = moveDirection * speed;
         Vector3 current = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
         body.AddForce(Vector3.MoveTowards(current, desired,
@@ -103,7 +109,7 @@ public class RobotMovement : MonoBehaviour
         if (jumpQueued && Time.time - lastGroundedTime <= coyoteTime)
         {
             Vector3 velocity = body.linearVelocity;
-            velocity.y = jumpForce;
+            velocity.y = jumpForce * Bonus(UpgradeType.Jump);
             body.linearVelocity = velocity;
             lastGroundedTime = float.NegativeInfinity;
         }

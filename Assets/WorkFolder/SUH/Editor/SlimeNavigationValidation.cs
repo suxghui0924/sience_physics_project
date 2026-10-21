@@ -1,0 +1,101 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using WorkFolder.SUH._Scripts.Enemies;
+
+namespace WorkFolder.SUH.Editor
+{
+    [InitializeOnLoad]
+    public static class SlimeNavigationValidation
+    {
+        private const string Folder = "Assets/WorkFolder/SUH/.Validation~/";
+        static SlimeNavigationValidation() { EditorApplication.update += Tick; }
+        private static void Tick()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating ||
+                !File.Exists(Folder + "navigation-test.request")) return;
+            File.Delete(Folder + "navigation-test.request");
+            Validate();
+        }
+        [MenuItem("SUH/Validate Slime Ground Navigation")]
+        public static void Validate()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            Directory.CreateDirectory(Folder);
+            try
+            {
+                CheckRoute(true);
+                CheckRoute(false);
+                File.WriteAllText(Folder + "navigation-test-result.txt",
+                    "PASS: real collider NavMesh routes around a central hole, supported hop segments reach the target, " +
+                    "disconnected target stops at the reachable bank, residual edge momentum is blocked, and absent ground refuses a hop.\n");
+            }
+            catch (Exception e)
+            {
+                File.WriteAllText(Folder + "navigation-test-result.txt", "FAIL: " + e);
+                Debug.LogException(e);
+            }
+        }
+        private static void CheckRoute(bool bridge)
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                Floor(new Vector3(-23, -1, 0), new Vector3(34, 2, 80));
+                Floor(new Vector3(23, -1, 0), new Vector3(34, 2, 80));
+                if (bridge)
+                {
+                    Floor(new Vector3(0, -1, 23), new Vector3(12, 2, 34));
+                    Floor(new Vector3(0, -1, -23), new Vector3(12, 2, 34));
+                }
+                var actor = new GameObject("Navigation probe", typeof(Rigidbody), typeof(CapsuleCollider));
+                actor.transform.position = new Vector3(-20, 1, 0);
+                var capsule = actor.GetComponent<CapsuleCollider>(); capsule.radius = 0.5f; capsule.height = 2;
+                var body = actor.GetComponent<Rigidbody>(); body.useGravity = false;
+                var target = new GameObject("Target").transform; target.position = new Vector3(20, 0, 0);
+                Physics.SyncTransforms();
+                var navigation = actor.AddComponent<SlimeGroundNavigation>();
+                navigation.Initialize();
+                var jump = new Vector2(4, 3);
+                Check(navigation.TryGetHop(target, jump, out var first), "Path exists to target or reachable bank");
+                if (bridge) Check(Mathf.Abs(first.z) > 0.1f, "Route turns around hole instead of chasing straight through it");
+                float flight = 2f * jump.y / -Physics.gravity.y + 0.2f;
+                for (int i = 0; i < 100; i++)
+                {
+                    if (!navigation.TryGetHop(target, jump, out var velocity)) break;
+                    actor.transform.position += new Vector3(velocity.x, 0, velocity.z) * flight;
+                    Physics.SyncTransforms();
+                    Vector3 position = actor.transform.position;
+                    Check(!(Mathf.Abs(position.x) < 6 && (!bridge || Mathf.Abs(position.z) < 6)), "Hop never enters unsupported hole");
+                }
+                if (bridge) Check(Vector3.Distance(actor.transform.position, target.position + Vector3.up) < 0.5f, "Detour reaches target");
+                else Check(actor.transform.position.x < -6 && !navigation.TryGetHop(target, jump, out _), "Disconnected floor stops at safe bank");
+                actor.transform.position = new Vector3(-7, 1, 0);
+                body.linearVelocity = Vector3.right * 10;
+                Physics.SyncTransforms();
+                navigation.ConstrainMotion();
+                Check(Mathf.Abs(body.linearVelocity.x) < 0.001f, "Edge guard removes unsafe residual velocity");
+                actor.transform.position = new Vector3(0, 1, 0);
+                Physics.SyncTransforms();
+                Check(!navigation.TryGetHop(target, jump, out _), "Missing ground cannot start a hop");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+            }
+        }
+        private static void Floor(Vector3 position, Vector3 size)
+        {
+            var floor = new GameObject("Static floor", typeof(BoxCollider));
+            floor.transform.position = position;
+            floor.GetComponent<BoxCollider>().size = size;
+        }
+        private static void Check(bool condition, string message)
+        { if (!condition) throw new InvalidOperationException(message); }
+    }
+}

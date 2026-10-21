@@ -57,6 +57,7 @@ public class MousePointerLook : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (WorkFolder.SUH._Scripts.Player.GameplayPause.IsPaused) return;
         if (worldCamera == null || rotateTarget == null || Mouse.current == null)
             return;
 

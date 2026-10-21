@@ -40,10 +40,16 @@ namespace WorkFolder.SUH._Scripts.UserInterface
         private void Update()
         {
             if (rechargePrompt == null || energy == null) return;
-            bool show = player != null && !player.IsDead && energy.CanRecharge();
+            bool show = player != null && !player.IsDead && energy.IsInRechargeRange();
             if (rechargePanel != null) rechargePanel.SetActive(show);
             else rechargePrompt.gameObject.SetActive(show);
-            if (show) rechargePrompt.text = energy.CurrentEnergy < energy.MaxEnergy ? "[E] 광선 게이지 충전" : "광선 게이지 충전 완료";
+            if (show)
+            {
+                float remaining = energy.RechargeCooldownRemaining;
+                rechargePrompt.text = remaining > 0f
+                    ? $"충전 대기 {remaining:0.0}초"
+                    : energy.CurrentEnergy < energy.MaxEnergy ? "[E] 광선 게이지 충전" : "광선 게이지 충전 완료";
+            }
         }
         private void OnCoreDied()
         {

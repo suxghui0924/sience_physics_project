@@ -7,7 +7,7 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Died
     public class Died : MonoBehaviour, IDiedCanvasSender
     {
         [SerializeField] private string restartScene = "Assets/09.Scenes/MainScene.unity";
-        [SerializeField] private string lobbyScene = "Assets/WorkFolder/SUH/_Scenes/Lobby.unity";
+        [SerializeField] private string lobbyScene = "Assets/09.Scenes/TitleScene.unity";
         private bool loading;
         public void CanvasOpender() { gameObject.SetActive(true); }
         public void CanvasCloser() { gameObject.SetActive(false); }
@@ -17,7 +17,7 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Died
         {
             if (loading) return;
             loading = true;
-            Time.timeScale = 1;
+            Player.GameplayPause.ResetForSceneLoad();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 #if UNITY_EDITOR

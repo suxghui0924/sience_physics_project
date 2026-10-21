@@ -9,6 +9,8 @@ namespace ProjectOverlook.Combat.Weapons
         [SerializeField] private WeaponFireFeedback[] feedbacks;
 
         private float nextFireTime;
+        private WorkFolder.SUH._Scripts.Player.PlayerUpgrades upgrades;
+        private void Awake() { upgrades = GetComponentInParent<WorkFolder.SUH._Scripts.Player.PlayerUpgrades>(); }
 
         public WeaponFireProfile Profile => profile;
         public bool CanFire { get; set; } = true;
@@ -16,10 +18,10 @@ namespace ProjectOverlook.Combat.Weapons
 
         public bool TryFire()
         {
-            if (!CanFire || profile == null || Time.time < nextFireTime)
+            if (!CanFire || profile == null || Time.time < nextFireTime || WorkFolder.SUH._Scripts.Player.GameplayPause.IsPaused)
                 return false;
 
-            nextFireTime = Time.time + profile.FireInterval;
+            nextFireTime = Time.time + profile.FireInterval / (upgrades != null ? upgrades.Multiplier(WorkFolder.SUH._Scripts.UserInterface.Selection.UpgradeType.FireRate) : 1);
             if (feedbacks != null)
                 for (int i = 0; i < feedbacks.Length; i++)
                     if (feedbacks[i] != null)
