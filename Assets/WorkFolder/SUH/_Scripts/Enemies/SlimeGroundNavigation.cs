@@ -21,6 +21,12 @@ namespace WorkFolder.SUH._Scripts.Enemies
         private float radius;
         private int corner;
 
+        // The sprite-sized capsule is intentionally large, but using its full
+        // width for ground support checks makes narrow bridges look unusable.
+        // Keep the navigation footprint smaller than the visual/combat capsule.
+        private const float NavigationRadius = 1.5f;
+        private const float NavigationHeight = 3f;
+
         private void Awake() { Initialize(); }
         public void Initialize()
         {
@@ -30,8 +36,8 @@ namespace WorkFolder.SUH._Scripts.Enemies
             if (body != null && capsule != null && mesh != null) return;
             body = GetComponent<Rigidbody>();
             capsule = GetComponent<CapsuleCollider>();
-            radius = Mathf.Max(capsule.bounds.extents.x, capsule.bounds.extents.z);
-            mesh = GroundMesh.For(gameObject.scene, radius, capsule.bounds.size.y);
+            radius = Mathf.Min(Mathf.Max(capsule.bounds.extents.x, capsule.bounds.extents.z), NavigationRadius);
+            mesh = GroundMesh.For(gameObject.scene, radius, Mathf.Min(capsule.bounds.size.y, NavigationHeight));
         }
 
         public bool TryGetHop(Transform target, Vector2 jumpForce, out Vector3 velocity)
@@ -46,19 +52,22 @@ namespace WorkFolder.SUH._Scripts.Enemies
                 corners = System.Array.Empty<Vector3>();
                 corner = 1;
                 var targetCollider = target.GetComponent<Collider>();
-                Vector3 targetFeet = targetCollider != null
-                    ? new Vector3(targetCollider.bounds.center.x, targetCollider.bounds.min.y, targetCollider.bounds.center.z)
+                // Core/player colliders can extend into the floor. Starting a ray
+                // at bounds.min then misses that floor entirely (ray starts below it).
+                Vector3 targetProbe = targetCollider != null
+                    ? new Vector3(targetCollider.bounds.center.x, targetCollider.bounds.max.y, targetCollider.bounds.center.z)
                     : target.position;
-                if (!GroundAt(targetFeet, 8f, out var ground) || !mesh.Sample(ground, Mathf.Max(1f, radius), out var goal)) return false;
+                float probeDepth = targetCollider != null ? targetCollider.bounds.size.y + 8f : 8f;
+                if (!GroundAt(targetProbe, probeDepth, out var ground) || !mesh.Sample(ground, Mathf.Max(1f, radius), out var goal)) return false;
                 if (!NavMesh.CalculatePath(start, goal, mesh.Filter, path) || path.status == NavMeshPathStatus.PathInvalid)
-                    return TryBuildHop(start, goal, jumpForce, out velocity);
-                // A partial path ends at the nearest reachable bank, never across the gap.
+                    return false;
+                // A partial path ends at the nearest reachable bank. It never
+                // sends the slime in a straight line over an unsupported gap.
                 corners = path.corners;
             }
             while (corner < corners.Length && Flat(corners[corner] - start).magnitude < 0.15f) corner++;
             if (corner >= corners.Length) return false;
-            Vector3 delta = Flat(corners[corner] - start);
-            return TryBuildHop(start, start + delta, jumpForce, out velocity);
+            return TryBuildHop(start, corners[corner], jumpForce, out velocity);
         }
 
         private bool TryBuildHop(Vector3 start, Vector3 landingTarget, Vector2 jumpForce, out Vector3 velocity)
@@ -71,7 +80,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
             float upSpeed = Mathf.Max(0f, jumpForce.y);
             float flightTime = 2f * upSpeed / gravity + 0.2f;
             float speed = Mathf.Min(Mathf.Max(0f, jumpForce.x), delta.magnitude / flightTime);
-            Vector3 landing = start + delta.normalized * speed * flightTime;
+            Vector3 landing = Vector3.Lerp(start, landingTarget, speed * flightTime / delta.magnitude);
             if (speed < 0.01f || !SafeSegment(start, landing)) return false;
 
             velocity = delta.normalized * speed + Vector3.up * upSpeed;
@@ -99,27 +108,42 @@ namespace WorkFolder.SUH._Scripts.Enemies
         }
         private bool SafeSegment(Vector3 start, Vector3 end)
         {
-            if (!mesh.Sample(end, 0.5f, out var onMesh) || Flat(onMesh - end).sqrMagnitude > 0.01f ||
-                NavMesh.Raycast(start, onMesh, out _, mesh.Filter)) return false;
-            // Validate real collision support as well as the baked polygon. This catches
-            // small holes rasterized by the bake, and removed/disabled floor colliders.
+            // Momentum checks supply a horizontal endpoint; project it onto slopes
+            // before checking the route, rather than requiring a level floor.
+            float rise = Mathf.Min(3f, Flat(end - start).magnitude);
+            if (!GroundAt(end + Vector3.up * rise, rise + 0.8f, out var floor)) return false;
+            end = floor;
+            if (!mesh.Sample(end, 0.8f, out var onMesh) || Flat(onMesh - end).sqrMagnitude > 0.01f) return false;
+            // Check support along the route instead of raycasting along polygon
+            // boundaries: valid path corners can themselves register as blocked.
+            // Real collider checks also catch holes hidden by the bake's voxel size.
             int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(start, onMesh) / 0.4f));
             for (int i = 0; i <= steps; i++)
             {
                 Vector3 point = Vector3.Lerp(start, onMesh, (float)i / steps);
-                if (!Supported(point) || !Supported(point + Vector3.right * radius * 0.8f) ||
-                    !Supported(point - Vector3.right * radius * 0.8f) ||
-                    !Supported(point + Vector3.forward * radius * 0.8f) ||
-                    !Supported(point - Vector3.forward * radius * 0.8f)) return false;
+                if (!mesh.Sample(point, 0.8f, out var sample) || Flat(sample - point).sqrMagnitude > 0.01f) return false;
+                // The baked agent radius already provides edge clearance. Extra
+                // side probes reject usable ramp seams where the body overhangs.
+                if (!Supported(point)) return false;
             }
             return true;
         }
-        private bool Supported(Vector3 point) => GroundAt(point, 0.8f, out _);
+        private bool Supported(Vector3 point) => GroundAt(point + Vector3.up * radius, radius + 0.8f, out _);
         private bool GroundAt(Vector3 point, float maxDrop, out Vector3 ground)
         {
             ground = default;
             int count = Physics.RaycastNonAlloc(point + Vector3.up * 0.5f, Vector3.down, hits,
                 maxDrop + 0.5f, ~0, QueryTriggerInteraction.Ignore);
+            if (FindGround(count, out ground)) return true;
+            // Adjacent arena meshes have thin seams. A supported capsule can
+            // cross those even when a zero-width ray falls between the triangles.
+            count = Physics.SphereCastNonAlloc(point + Vector3.up * 0.6f, Mathf.Min(radius * 0.5f, 0.5f),
+                Vector3.down, hits, maxDrop + 0.6f, ~0, QueryTriggerInteraction.Ignore);
+            return FindGround(count, out ground);
+        }
+        private bool FindGround(int count, out Vector3 ground)
+        {
+            ground = default;
             if (count == hits.Length) return false;
             float nearest = float.PositiveInfinity;
             bool found = false;

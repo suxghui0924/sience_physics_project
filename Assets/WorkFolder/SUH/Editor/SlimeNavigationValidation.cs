@@ -31,6 +31,7 @@ namespace WorkFolder.SUH.Editor
                 CheckRoute(false);
                 File.WriteAllText(Folder + "navigation-test-result.txt",
                     "PASS: real collider NavMesh routes around a central hole, supported hop segments reach the target, " +
+                    "embedded target collider projects onto the floor, double speed is preserved on clear ground, " +
                     "disconnected target stops at the reachable bank, residual edge momentum is blocked, and absent ground refuses a hop.\n");
             }
             catch (Exception e)
@@ -60,7 +61,7 @@ namespace WorkFolder.SUH.Editor
                 Physics.SyncTransforms();
                 var navigation = actor.AddComponent<SlimeGroundNavigation>();
                 navigation.Initialize();
-                var jump = new Vector2(4, 3);
+                var jump = new Vector2(24, 3);
                 Check(navigation.TryGetHop(target, jump, out var first), "Path exists to target or reachable bank");
                 if (bridge) Check(Mathf.Abs(first.z) > 0.1f, "Route turns around hole instead of chasing straight through it");
                 float flight = 2f * jump.y / -Physics.gravity.y + 0.2f;
@@ -72,7 +73,7 @@ namespace WorkFolder.SUH.Editor
                     Vector3 position = actor.transform.position;
                     Check(!(Mathf.Abs(position.x) < 6 && (!bridge || Mathf.Abs(position.z) < 6)), "Hop never enters unsupported hole");
                 }
-                if (bridge) Check(Vector3.Distance(actor.transform.position, target.position + Vector3.up) < 0.5f, "Detour reaches target");
+                if (bridge) Check(Vector3.Distance(actor.transform.position, target.position + Vector3.up) < 0.5f, $"Detour reaches target (stopped at {actor.transform.position}, target {target.position})");
                 else Check(actor.transform.position.x < -6 && !navigation.TryGetHop(target, jump, out _), "Disconnected floor stops at safe bank");
                 actor.transform.position = new Vector3(-7, 1, 0);
                 body.linearVelocity = Vector3.right * 10;
@@ -82,6 +83,23 @@ namespace WorkFolder.SUH.Editor
                 actor.transform.position = new Vector3(0, 1, 0);
                 Physics.SyncTransforms();
                 Check(!navigation.TryGetHop(target, jump, out _), "Missing ground cannot start a hop");
+                if (bridge)
+                {
+                    // MainScene's core collider extends below the raised arena floor.
+                    // Project from its top instead of casting farther from underground.
+                    actor.transform.position = new Vector3(-20, 1, 20);
+                    var embedded = new GameObject("Embedded core", typeof(CapsuleCollider));
+                    embedded.transform.position = new Vector3(20, -0.78f, 20);
+                    embedded.transform.localScale = Vector3.one * 2;
+                    var coreCollider = embedded.GetComponent<CapsuleCollider>();
+                    coreCollider.radius = 3.6f; coreCollider.height = 1; coreCollider.isTrigger = true;
+                    Physics.SyncTransforms();
+                    Check(navigation.TryGetHop(embedded.transform, new Vector2(12, 3), out var original), "Embedded target has reachable ground");
+                    Check(navigation.TryGetHop(embedded.transform, jump, out var faster), "Double-speed hop is supported");
+                    float originalSpeed = Vector3.ProjectOnPlane(original, Vector3.up).magnitude;
+                    float fasterSpeed = Vector3.ProjectOnPlane(faster, Vector3.up).magnitude;
+                    Check(Mathf.Abs(fasterSpeed - originalSpeed * 2) < 0.01f && faster.y == original.y, "Horizontal speed doubles while jump height stays unchanged");
+                }
             }
             finally
             {

@@ -18,7 +18,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
         [SerializeField] private CoreHealth core;
         [SerializeField, Min(0.1f)] private float detectionRange = 14f;
         [SerializeField, Min(0.1f)] private float loseRange = 20f;
-        [SerializeField, Min(0.1f)] private float moveSpeedMultiplier = 2f;
+        [SerializeField, Min(0.1f)] private float moveSpeedMultiplier = 6f;
         [SerializeField, Min(0.1f)] private float attackRange = 2f;
         [SerializeField, Min(0)] private float attackWindup = 0.3f;
         [SerializeField, Min(0.1f)] private float attackDuration = 0.7f;
@@ -85,8 +85,8 @@ namespace WorkFolder.SUH._Scripts.Enemies
         }
         public void OnAttacked(GameObject attacker)
         {
-            SoundManager.Instance.PlayHit();
             if (IsDead) return;
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayHit();
             if (attacker != null)
             {
                 var aggressor = attacker.GetComponentInParent<PlayerHealth>();
@@ -118,7 +118,11 @@ namespace WorkFolder.SUH._Scripts.Enemies
             Vector2 movementForce = new Vector2(
                 Mathf.Max(0f, JumpForce.x) * moveSpeedMultiplier,
                 Mathf.Max(0f, JumpForce.y));
-            if (!navigation.TryGetHop(Target.transform, movementForce, out var velocity)) { StopMoving(); return; }
+            if (!navigation.TryGetHop(Target.transform, movementForce, out var velocity))
+            {
+                StopMoving();
+                return;
+            }
             Vector3 direction = Vector3.ProjectOnPlane(velocity, Vector3.up).normalized;
             if (direction.sqrMagnitude < 0.001f) return;
             body.MoveRotation(Quaternion.LookRotation(direction));
@@ -128,9 +132,11 @@ namespace WorkFolder.SUH._Scripts.Enemies
         private bool IsGrounded()
         {
             Bounds bounds = bodyCollider.bounds;
-            float radius = Mathf.Max(0.05f, Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.8f);
+            // Match the capsule's footprint so ramp-edge contacts count as ground.
+            // A much smaller probe misses them and leaves a stationary slime airborne.
+            float radius = Mathf.Max(0.05f, Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.98f);
             Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + radius + 0.05f, bounds.center.z);
-            int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits, 0.2f, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits, 0.3f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (groundHits[i].collider != null && groundHits[i].normal.y >= 0.7071f &&
                     !groundHits[i].collider.transform.IsChildOf(transform) &&

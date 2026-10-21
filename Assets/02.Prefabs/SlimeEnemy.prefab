@@ -73,7 +73,7 @@ MonoBehaviour:
   core: {fileID: 0}
   detectionRange: 18
   loseRange: 25
-  moveSpeedMultiplier: 2
+  moveSpeedMultiplier: 6
   attackRange: 2
   attackWindup: 0.3
   attackDuration: 1
