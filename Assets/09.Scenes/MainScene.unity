@@ -14009,6 +14009,7 @@ MonoBehaviour:
   core: {fileID: 50514474}
   detectionRange: 18
   loseRange: 25
+  moveSpeedMultiplier: 2
   attackRange: 2
   attackWindup: 0.3
   attackDuration: 1
@@ -14100,6 +14101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitDuration: 0.35
   faceCamera: 1
+  sortingOrder: 100
 --- !u!114 &2500000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

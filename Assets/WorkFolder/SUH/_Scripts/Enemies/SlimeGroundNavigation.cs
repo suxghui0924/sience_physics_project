@@ -50,19 +50,30 @@ namespace WorkFolder.SUH._Scripts.Enemies
                     ? new Vector3(targetCollider.bounds.center.x, targetCollider.bounds.min.y, targetCollider.bounds.center.z)
                     : target.position;
                 if (!GroundAt(targetFeet, 8f, out var ground) || !mesh.Sample(ground, Mathf.Max(1f, radius), out var goal)) return false;
-                if (!NavMesh.CalculatePath(start, goal, mesh.Filter, path) || path.status == NavMeshPathStatus.PathInvalid) return false;
+                if (!NavMesh.CalculatePath(start, goal, mesh.Filter, path) || path.status == NavMeshPathStatus.PathInvalid)
+                    return TryBuildHop(start, goal, jumpForce, out velocity);
                 // A partial path ends at the nearest reachable bank, never across the gap.
                 corners = path.corners;
             }
             while (corner < corners.Length && Flat(corners[corner] - start).magnitude < 0.15f) corner++;
             if (corner >= corners.Length) return false;
             Vector3 delta = Flat(corners[corner] - start);
+            return TryBuildHop(start, start + delta, jumpForce, out velocity);
+        }
+
+        private bool TryBuildHop(Vector3 start, Vector3 landingTarget, Vector2 jumpForce, out Vector3 velocity)
+        {
+            velocity = Vector3.zero;
+            Vector3 delta = Flat(landingTarget - start);
+            if (delta.sqrMagnitude < 0.0225f) return false;
+
             float gravity = Mathf.Max(0.1f, -Physics.gravity.y);
             float upSpeed = Mathf.Max(0f, jumpForce.y);
             float flightTime = 2f * upSpeed / gravity + 0.2f;
             float speed = Mathf.Min(Mathf.Max(0f, jumpForce.x), delta.magnitude / flightTime);
             Vector3 landing = start + delta.normalized * speed * flightTime;
             if (speed < 0.01f || !SafeSegment(start, landing)) return false;
+
             velocity = delta.normalized * speed + Vector3.up * upSpeed;
             return true;
         }

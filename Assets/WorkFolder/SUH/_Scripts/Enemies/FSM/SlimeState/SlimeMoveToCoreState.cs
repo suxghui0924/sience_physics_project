@@ -7,7 +7,9 @@ namespace WorkFolder.SUH._Scripts.Enemies.FSM.SlimeState
         public override void Enter() { base.Enter(); Slime.SelectCore(); Slime.PlayMovement(); }
         public override void Update()
         {
-            if (Slime.SelectPlayer()) { _machine.ChangeState(1); return; }
+            // The core is the default objective. A slime only changes to player
+            // pursuit after OnAttacked explicitly provokes it; proximity alone
+            // must not pull every spawn away from the core.
             Slime.SelectCore();
             if (Slime.InAttackRange() && Slime.CanAttack) _machine.ChangeState(2);
         }
