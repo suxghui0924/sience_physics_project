@@ -48,8 +48,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca1652666b5a1124985b37b6d5207344, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHp: 100
-  currentHp: 100
+  maxHp: 500
+  currentHp: 500
   experienceReward: 20
 --- !u!114 &8779465861908683359
 MonoBehaviour:

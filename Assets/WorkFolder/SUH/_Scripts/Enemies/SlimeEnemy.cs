@@ -104,13 +104,30 @@ namespace WorkFolder.SUH._Scripts.Enemies
         public void PlayMovement() { if (spriteAnimation != null) spriteAnimation.PlayWalk(); }
         public void PlayAttack() { if (spriteAnimation != null) spriteAnimation.PlayAttack(); }
         public void SelectCore() { SetTarget(core != null && !core.IsDead ? core : null); }
-        public bool InAttackRange()
+        public bool InAttackRange() => TryGetAttackPoint(out _);
+
+        private bool TryGetAttackPoint(out Vector3 point)
         {
+            point = default;
             if (!HasTarget) return false;
             Vector3 targetCenter = whatIsTarget != null ? whatIsTarget.bounds.center : Target.transform.position;
             Vector3 origin = bodyCollider.ClosestPoint(targetCenter);
-            Vector3 point = whatIsTarget != null ? whatIsTarget.ClosestPoint(origin) : targetCenter;
-            return Vector3.Distance(origin, point) <= attackRange;
+            Vector3 closest = whatIsTarget != null ? whatIsTarget.ClosestPoint(origin) : targetCenter;
+            if (Vector3.Distance(origin, closest) > attackRange) return false;
+
+            // The core's centre is partly below the arena floor. Aim at its
+            // exposed collider surface, and use the same obstruction check for
+            // stopping and damage so an unreachable attack never halts pursuit.
+            Vector3 start = bodyCollider.bounds.center;
+            point = whatIsTarget != null ? whatIsTarget.ClosestPoint(start) : targetCenter;
+            foreach (var hit in Physics.RaycastAll(start, point - start, Vector3.Distance(start, point), ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform.IsChildOf(transform)) continue;
+                var health = hit.collider.GetComponentInParent<Health>();
+                if (health == Target || health is EnemyHealth) continue;
+                return false;
+            }
+            return true;
         }
         public void HopTowardsTarget()
         {
@@ -151,11 +168,8 @@ namespace WorkFolder.SUH._Scripts.Enemies
         }
         public void DealAttackDamage()
         {
-            if (IsDead || !InAttackRange()) return;
+            if (IsDead || !TryGetAttackPoint(out var end)) return;
             Vector3 start = bodyCollider.bounds.center;
-            Vector3 end = whatIsTarget != null ? whatIsTarget.bounds.center : Target.transform.position;
-            foreach (var hit in Physics.RaycastAll(start, end - start, Vector3.Distance(start, end), ~0, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && hit.collider.GetComponentInParent<Health>() != Target) return;
             var victim = Target;
             victim.TakeDamage(Damage);
             var victimBody = victim.GetComponent<Rigidbody>();

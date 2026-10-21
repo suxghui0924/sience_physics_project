@@ -117,18 +117,20 @@ namespace WorkFolder.SUH._Scripts.Enemies
             // Check support along the route instead of raycasting along polygon
             // boundaries: valid path corners can themselves register as blocked.
             // Real collider checks also catch holes hidden by the bake's voxel size.
+            // The baked agent radius supplies clearance; extra side probes would
+            // reject ramp seams where the body can safely overhang.
             int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(start, onMesh) / 0.4f));
             for (int i = 0; i <= steps; i++)
             {
                 Vector3 point = Vector3.Lerp(start, onMesh, (float)i / steps);
-                if (!mesh.Sample(point, 0.8f, out var sample) || Flat(sample - point).sqrMagnitude > 0.01f) return false;
-                // The baked agent radius already provides edge clearance. Extra
-                // side probes reject usable ramp seams where the body overhangs.
-                if (!Supported(point)) return false;
+                // A segment can cross a ramp crest before reaching its final
+                // corner. Its interpolated Y is then below the real floor; sample
+                // each point on the collider instead of rejecting that height gap.
+                if (!GroundAt(point + Vector3.up * radius, radius + 0.8f, out var support) ||
+                    !mesh.Sample(support, 0.8f, out var sample) || Flat(sample - support).sqrMagnitude > 0.01f) return false;
             }
             return true;
         }
-        private bool Supported(Vector3 point) => GroundAt(point + Vector3.up * radius, radius + 0.8f, out _);
         private bool GroundAt(Vector3 point, float maxDrop, out Vector3 ground)
         {
             ground = default;

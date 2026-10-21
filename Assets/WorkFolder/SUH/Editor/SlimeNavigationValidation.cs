@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using WorkFolder.SUH._Scripts.Enemies;
+using WorkFolder.SUH._Scripts.HealthSystem;
 
 namespace WorkFolder.SUH.Editor
 {
@@ -29,10 +30,13 @@ namespace WorkFolder.SUH.Editor
             {
                 CheckRoute(true);
                 CheckRoute(false);
+                CheckRampCrest();
+                CheckCoreAttack();
                 File.WriteAllText(Folder + "navigation-test-result.txt",
                     "PASS: real collider NavMesh routes around a central hole, supported hop segments reach the target, " +
                     "embedded target collider projects onto the floor, double speed is preserved on clear ground, " +
-                    "disconnected target stops at the reachable bank, residual edge momentum is blocked, and absent ground refuses a hop.\n");
+                    "disconnected target stops at the reachable bank, residual edge momentum is blocked, and absent ground refuses a hop. " +
+                    "Ramp crests remain traversable. Core attacks hit its exposed surface once per windup, ignore fellow enemies, and respect walls.\n");
             }
             catch (Exception e)
             {
@@ -112,6 +116,93 @@ namespace WorkFolder.SUH.Editor
             var floor = new GameObject("Static floor", typeof(BoxCollider));
             floor.transform.position = position;
             floor.GetComponent<BoxCollider>().size = size;
+        }
+        private static void CheckRampCrest()
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var surface = new Mesh();
+            try
+            {
+                surface.vertices = new[] {
+                    new Vector3(-20, 0, -10), new Vector3(-20, 0, 10),
+                    new Vector3(0, 0, -10), new Vector3(0, 0, 10),
+                    new Vector3(10, 4, -10), new Vector3(10, 4, 10),
+                    new Vector3(30, 4, -10), new Vector3(30, 4, 10) };
+                surface.triangles = new[] { 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6, 5, 7, 6 };
+                surface.RecalculateNormals(); surface.RecalculateBounds();
+                new GameObject("Ramp into platform", typeof(MeshCollider)).GetComponent<MeshCollider>().sharedMesh = surface;
+                var actor = new GameObject("Crest probe", typeof(Rigidbody), typeof(CapsuleCollider));
+                actor.transform.position = new Vector3(6, 3.9f, 0);
+                var capsule = actor.GetComponent<CapsuleCollider>(); capsule.radius = 1.5f; capsule.height = 3;
+                var target = new GameObject("Platform target").transform;
+                target.position = new Vector3(22, 4, 0);
+                Physics.SyncTransforms();
+                var navigation = actor.AddComponent<SlimeGroundNavigation>();
+                Check(navigation.TryGetHop(target, new Vector2(24, 3), out var hop) && hop.x > 0,
+                    "A hop across the ramp crest uses the actual floor height");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                UnityEngine.Object.DestroyImmediate(surface);
+                if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+            }
+        }
+        private static void CheckCoreAttack()
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                Floor(new Vector3(0, -1, 0), new Vector3(100, 2, 100));
+                var coreObject = new GameObject("Embedded core", typeof(CapsuleCollider), typeof(CoreHealth));
+                coreObject.transform.position = new Vector3(0, -0.78f, 0);
+                coreObject.transform.localScale = Vector3.one * 2;
+                var coreCollider = coreObject.GetComponent<CapsuleCollider>();
+                coreCollider.radius = 3.6f; coreCollider.height = 1; coreCollider.isTrigger = true;
+                var core = coreObject.GetComponent<CoreHealth>();
+                var healthFields = new SerializedObject(core);
+                healthFields.FindProperty("currentHp").intValue = core.MaxHp;
+                healthFields.ApplyModifiedPropertiesWithoutUndo();
+                var actor = new GameObject("Attacker", typeof(Rigidbody), typeof(CapsuleCollider));
+                actor.transform.position = new Vector3(-12, 4.44f, 0);
+                var capsule = actor.GetComponent<CapsuleCollider>();
+                capsule.radius = 4.44f; capsule.height = 7.56f;
+                Physics.SyncTransforms();
+                var slime = actor.AddComponent<SlimeEnemy>();
+                typeof(SlimeEnemy).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(slime, null);
+                var fields = new SerializedObject(slime);
+                fields.FindProperty("core").objectReferenceValue = core;
+                fields.ApplyModifiedPropertiesWithoutUndo();
+                slime.SelectCore();
+                Check(slime.InAttackRange(), "Exposed core surface is reachable despite its underground centre");
+                var wall = new GameObject("Blocking wall", typeof(BoxCollider));
+                wall.transform.position = new Vector3(-9, 3, 0);
+                wall.GetComponent<BoxCollider>().size = new Vector3(0.2f, 8, 6);
+                Physics.SyncTransforms();
+                int before = core.CurrentHp;
+                Check(!slime.InAttackRange(), "Wall blocks attack entry so pursuit can continue");
+                slime.DealAttackDamage();
+                Check(core.CurrentHp == before, "Wall prevents damage");
+                UnityEngine.Object.DestroyImmediate(wall);
+                var crowd = new GameObject("Fellow slime", typeof(CapsuleCollider), typeof(EnemyHealth));
+                crowd.transform.position = new Vector3(-9, 3, 0);
+                crowd.GetComponent<CapsuleCollider>().radius = 0.8f;
+                Physics.SyncTransforms();
+                Check(slime.InAttackRange(), "Fellow enemies do not obstruct melee attacks");
+                slime._stateMachine.ChangeState(2);
+                var attack = slime._stateMachine.CurrentState;
+                attack.GetType().GetField("enteredAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(attack, Time.time - slime.AttackWindup - 0.01f);
+                attack.Update(); attack.Update();
+                Check(core.CurrentHp == before - slime.Damage, "Attack windup damages the core exactly once");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+            }
         }
         private static void Check(bool condition, string message)
         { if (!condition) throw new InvalidOperationException(message); }
