@@ -10,7 +10,7 @@ public class ButtonUI : MonoBehaviour
     }
     public void GameStart()
     {
-        SceneManager.LoadScene(0);
+        SceneManager.LoadScene(3);
     }
     public void Setting()
     {
