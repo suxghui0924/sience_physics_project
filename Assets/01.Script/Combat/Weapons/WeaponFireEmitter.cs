@@ -1,4 +1,5 @@
 using System;
+using _01.Script;
 using UnityEngine;
 
 namespace ProjectOverlook.Combat.Weapons
@@ -19,7 +20,10 @@ namespace ProjectOverlook.Combat.Weapons
         public bool TryFire()
         {
             if (!CanFire || profile == null || Time.time < nextFireTime || WorkFolder.SUH._Scripts.Player.GameplayPause.IsPaused)
+            {
+                SoundManager.Instance.PlayPowerEmpty();
                 return false;
+            }
 
             nextFireTime = Time.time + profile.FireInterval / (upgrades != null ? upgrades.Multiplier(WorkFolder.SUH._Scripts.UserInterface.Selection.UpgradeType.FireRate) : 1);
             if (feedbacks != null)
@@ -28,6 +32,7 @@ namespace ProjectOverlook.Combat.Weapons
                         feedbacks[i].Play(profile);
 
             Fired?.Invoke(profile);
+            SoundManager.Instance.StartLaser();
             return true;
         }
 

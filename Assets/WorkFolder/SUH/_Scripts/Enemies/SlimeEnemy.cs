@@ -1,3 +1,4 @@
+using _01.Script;
 using UnityEngine;
 using WorkFolder.SUH._Scripts.Enemies.FSM;
 using WorkFolder.SUH._Scripts.Enemies.FSM.SlimeState;
@@ -83,6 +84,7 @@ namespace WorkFolder.SUH._Scripts.Enemies
         }
         public void OnAttacked(GameObject attacker)
         {
+            SoundManager.Instance.PlayHit();
             if (IsDead) return;
             if (attacker != null)
             {

@@ -1,3 +1,4 @@
+using _01.Script;
 using DG.Tweening;
 using ProjectOverlook.Combat.Weapons;
 using Unity.Cinemachine;
@@ -34,7 +35,10 @@ namespace Script.Robot
                 fireEmitter.TryFire();
 
             if (Mouse.current.leftButton.wasReleasedThisFrame)
+            {
                 ChangeFov(maxOffset, 0.5f);
+                SoundManager.Instance.StopLaser();
+            }
         }
 
         private void ChangeFov(float targetFov, float duration)

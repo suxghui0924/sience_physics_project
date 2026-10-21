@@ -1478,11 +1478,16 @@ MonoBehaviour:
   mixer: {fileID: 24100000, guid: 0f32505beb1958f4ab19b98deb80c471, type: 2}
   bgmGroup: {fileID: 4044420001718392866, guid: 0f32505beb1958f4ab19b98deb80c471, type: 2}
   sfxGroup: {fileID: -7437292795508568170, guid: 0f32505beb1958f4ab19b98deb80c471, type: 2}
-  uiClick: {fileID: 8300000, guid: 0971c3bafc127f94eb98e55ef0d6a1a8, type: 3}
+  uiClick: {fileID: 8300000, guid: 0f50f68fd0e310342ad18b01f0d1aa7c, type: 3}
+  uiHover: {fileID: 8300000, guid: 6fe5c83923e7c134db9f7a4e6de3857e, type: 3}
+  textTyping: {fileID: 8300000, guid: 6afd1521da2e6a84fbabec5d47fe6e89, type: 3}
   laser: {fileID: 8300000, guid: f0399063f931ba7448c50132b66ce95d, type: 3}
+  powerEmpty: {fileID: 8300000, guid: fd6dfade895eed847a42afa82d9a9233, type: 3}
   waveClear: {fileID: 8300000, guid: f5ade1b2b86eeb848813ad11a787081e, type: 3}
   hit: {fileID: 8300000, guid: 6dfd7017a61ac1942b9cfe026aa9efb9, type: 3}
   charge: {fileID: 8300000, guid: d9d629c63171a1c4d940ff37a16861d4, type: 3}
+  typingSoundInterval: 0.04
+  powerEmptyInterval: 0.3
   lobbyMusics:
   - {fileID: 8300000, guid: 88e14e6c01b977544af5878f8cbe1cda, type: 3}
   - {fileID: 8300000, guid: 35358121ac3aba8499dabf46d3270e7a, type: 3}

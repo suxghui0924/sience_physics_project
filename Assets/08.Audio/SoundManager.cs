@@ -15,10 +15,20 @@ namespace _01.Script
 
         [Header("Sound Effects")]
         [SerializeField] private AudioClip uiClick;
+        [SerializeField] private AudioClip uiHover;
+        [SerializeField] private AudioClip textTyping;
         [SerializeField] private AudioClip laser;
+        [SerializeField] private AudioClip powerEmpty;
         [SerializeField] private AudioClip waveClear;
         [SerializeField] private AudioClip hit;
         [SerializeField] private AudioClip charge;
+
+        [Header("Sound Settings")]
+        [SerializeField, Min(0f)]
+        private float typingSoundInterval = 0.04f;
+
+        [SerializeField, Min(0f)]
+        private float powerEmptyInterval = 0.3f;
 
         [Header("BGM")]
         [SerializeField] private AudioClip[] lobbyMusics;
@@ -31,6 +41,9 @@ namespace _01.Script
 
         private AudioClip[] _currentPlaylist;
         private int _lastMusicIndex = -1;
+
+        private float _lastTypingTime = float.NegativeInfinity;
+        private float _lastPowerEmptyTime = float.NegativeInfinity;
 
         public float MasterVolume { get; private set; } = 1f;
         public float BGMVolume { get; private set; } = 1f;
@@ -46,6 +59,8 @@ namespace _01.Script
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
+            // 저장된 볼륨 읽기
             MasterVolume = PlayerPrefs.GetFloat("MasterVolume", 1f);
             BGMVolume = PlayerPrefs.GetFloat("BGMVolume", 1f);
             SFXVolume = PlayerPrefs.GetFloat("SFXVolume", 1f);
@@ -64,14 +79,9 @@ namespace _01.Script
 
         private void Start()
         {
-            SetMasterVolume(
-                PlayerPrefs.GetFloat("MasterVolume", 1f));
-
-            SetBGMVolume(
-                PlayerPrefs.GetFloat("BGMVolume", 1f));
-
-            SetSFXVolume(
-                PlayerPrefs.GetFloat("SFXVolume", 1f));
+            SetMasterVolume(MasterVolume);
+            SetBGMVolume(BGMVolume);
+            SetSFXVolume(SFXVolume);
         }
 
         private void Update()
@@ -83,28 +93,77 @@ namespace _01.Script
         private AudioSource CreateSource(AudioMixerGroup group)
         {
             AudioSource source = gameObject.AddComponent<AudioSource>();
+
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.outputAudioMixerGroup = group;
+
             return source;
         }
 
+        // =========================
         // SFX
+        // =========================
+
         public void PlayUIClick() => PlaySFX(uiClick);
+
+        public void PlayUIHover() => PlaySFX(uiHover);
+
         public void PlayHit() => PlaySFX(hit);
+
         public void PlayWaveClear() => PlaySFX(waveClear);
+
+        public void PlayPowerEmpty()
+        {
+            if (Time.unscaledTime - _lastPowerEmptyTime < powerEmptyInterval)
+                return;
+
+            if (powerEmpty == null)
+                return;
+
+            _lastPowerEmptyTime = Time.unscaledTime;
+            PlaySFX(powerEmpty);
+        }
+
+        public void PlayTextTyping()
+        {
+            if (Time.unscaledTime - _lastTypingTime < typingSoundInterval)
+                return;
+
+            if (textTyping == null)
+                return;
+
+            _lastTypingTime = Time.unscaledTime;
+            PlaySFX(textTyping);
+        }
+
+        // 공백, 줄바꿈에는 효과음 재생 안 함
+        public void PlayTextTyping(char character)
+        {
+            if (char.IsWhiteSpace(character))
+                return;
+
+            PlayTextTyping();
+        }
 
         private void PlaySFX(AudioClip clip)
         {
-            if (clip != null)
-                _sfxSource.PlayOneShot(clip);
+            if (clip == null)
+                return;
+
+            _sfxSource.PlayOneShot(clip);
         }
 
+        // =========================
         // Laser
+        // =========================
+
         public void StartLaser()
         {
-            if (laser != null && !_laserSource.isPlaying)
-                _laserSource.Play();
+            if (laser == null || _laserSource.isPlaying)
+                return;
+
+            _laserSource.Play();
         }
 
         public void StopLaser()
@@ -112,11 +171,16 @@ namespace _01.Script
             _laserSource.Stop();
         }
 
+        // =========================
         // Charge
+        // =========================
+
         public void StartCharge()
         {
-            if (charge != null && !_chargeSource.isPlaying)
-                _chargeSource.Play();
+            if (charge == null || _chargeSource.isPlaying)
+                return;
+
+            _chargeSource.Play();
         }
 
         public void StopCharge()
@@ -124,7 +188,10 @@ namespace _01.Script
             _chargeSource.Stop();
         }
 
+        // =========================
         // BGM
+        // =========================
+
         public void StartLobbyBGM()
         {
             SetPlaylist(lobbyMusics);
@@ -138,6 +205,7 @@ namespace _01.Script
         public void StopBGM()
         {
             _currentPlaylist = null;
+            _lastMusicIndex = -1;
             _bgmSource.Stop();
         }
 
@@ -154,51 +222,78 @@ namespace _01.Script
             _currentPlaylist = playlist;
             _lastMusicIndex = -1;
 
-            if (playlist == null || playlist.Length == 0)
-            {
-                StopBGM();
-                return;
-            }
-
             PlayRandomBGM();
         }
 
         private void PlayRandomBGM()
         {
-            if (_currentPlaylist == null)
-                return;
-
-            int length = _currentPlaylist.Length;
-            if (length == 0)
+            if (_currentPlaylist == null || _currentPlaylist.Length == 0)
             {
                 StopBGM();
                 return;
             }
 
-            int index = Random.Range(0, length);
+            int validCount = 0;
 
-            if (length > 1 && index == _lastMusicIndex)
+            // 비어 있지 않은 클립 개수
+            for (int i = 0; i < _currentPlaylist.Length; i++)
             {
-                index = (index + Random.Range(1, length)) % length;
+                if (_currentPlaylist[i] != null)
+                    validCount++;
             }
 
-            _lastMusicIndex = index;
-
-            AudioClip clip = _currentPlaylist[index];
-
-            if (clip == null)
+            if (validCount == 0)
             {
-                Debug.LogWarning("BGM 목록에 비어 있는 AudioClip이 있습니다.");
+                Debug.LogWarning("BGM 목록에 유효한 AudioClip이 없습니다.");
                 StopBGM();
                 return;
             }
 
-            _bgmSource.clip = clip;
+            int candidates = validCount;
+
+            if (validCount > 1 &&
+                _lastMusicIndex >= 0 &&
+                _lastMusicIndex < _currentPlaylist.Length &&
+                _currentPlaylist[_lastMusicIndex] != null)
+            {
+                candidates--;
+            }
+
+            int pick = Random.Range(0, candidates);
+            int selectedIndex = -1;
+
+            for (int i = 0; i < _currentPlaylist.Length; i++)
+            {
+                if (_currentPlaylist[i] == null)
+                    continue;
+
+                if (candidates < validCount && i == _lastMusicIndex)
+                    continue;
+
+                if (pick-- == 0)
+                {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+
+            if (selectedIndex < 0)
+            {
+                StopBGM();
+                return;
+            }
+
+            _lastMusicIndex = selectedIndex;
+
+            _bgmSource.clip = _currentPlaylist[selectedIndex];
             _bgmSource.loop = false;
             _bgmSource.Play();
         }
 
+        // =========================
         // Volume (0 ~ 1)
+        // =========================
+
         public void SetMasterVolume(float value)
         {
             MasterVolume = Mathf.Clamp01(value);
@@ -219,7 +314,8 @@ namespace _01.Script
 
         private void ApplyVolume(string parameter, float value)
         {
-            if (mixer == null) return;
+            if (mixer == null)
+                return;
 
             float db = value <= 0f
                 ? -80f
@@ -238,6 +334,17 @@ namespace _01.Script
         public void SaveVolumeSettings()
         {
             PlayerPrefs.Save();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                SaveVolumeSettings();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveVolumeSettings();
         }
 
         private void OnDestroy()

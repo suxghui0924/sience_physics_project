@@ -1,4 +1,5 @@
 using System;
+using _01.Script;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -126,8 +127,18 @@ namespace WorkFolder.SUH._Scripts.UserInterface.Story
         {
             if (!IsRunning) return;
             elapsed += Time.unscaledDeltaTime;
+            int previousCount = dialogText.maxVisibleCharacters;
             shownCharacters += Time.unscaledDeltaTime * charactersPerSecond;
-            dialogText.maxVisibleCharacters = Mathf.Min(dialogText.textInfo.characterCount, Mathf.FloorToInt(shownCharacters));
+            int currentCount = Mathf.Min(
+                dialogText.textInfo.characterCount,
+                Mathf.FloorToInt(shownCharacters));
+            dialogText.maxVisibleCharacters = currentCount;
+            for (int i = previousCount; i < currentCount; i++)
+            {
+                char character = dialogText.textInfo.characterInfo[i].character;
+
+                SoundManager.Instance?.PlayTextTyping(character);
+            }
             if (arrow != null) arrow.anchoredPosition = arrowOrigin + Vector2.up * (Mathf.Sin(elapsed * 5f) * 8f);
             bool typing = dialogText.maxVisibleCharacters < dialogText.textInfo.characterCount;
             if (promptText != null) promptText.text = awaitingAnswer ? "가운데 버튼 세 개 중 정답을 클릭하세요" : typing ? "[Space / Enter] 대사 바로 보기" : showingExplanation ? "해설을 읽고 대화창 클릭 / Space로 계속" : "대화창 클릭 / Space로 다음 대사";
